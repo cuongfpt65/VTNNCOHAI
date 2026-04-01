@@ -1,2 +1,2 @@
-export const API_KEY = "AIzaSyB7FOlRwFBdI1-kFEWJcLpTjC92XiRZHLU";
-export const FOLDER_ID = "15HEClvQumArasFbSiCFiXtSVbetG9xmh";
+export const API_KEY = import.meta.env.VITE_API_KEY || "";
+export const FOLDER_ID = import.meta.env.VITE_FOLDER_ID || "";
