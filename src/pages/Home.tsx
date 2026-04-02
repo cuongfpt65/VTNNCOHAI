@@ -9,7 +9,7 @@ import type { DriveFile } from '../types/drive';
 import { downloadImages } from '../utils/download';
 
 export const Home = () => {
-    const { images, loading, error, setSearch, selected, toggleSelect, selectAll, deselectAll } = useDriveImages();
+    const { images, allImages, loading, error, setSearch, selected, toggleSelect, selectAll, deselectAll } = useDriveImages();
     const [previewImage, setPreviewImage] = useState<DriveFile | null>(null);
 
     const handleDownload = () => {
@@ -66,11 +66,9 @@ export const Home = () => {
                     </h1>                    {/* Subtitle */}
                     <p className="text-base sm:text-lg text-gray-600 px-2 max-w-xl mx-auto leading-relaxed">
                         Nhập tên thuốc mà bạn cần. Lưu ý: nhập không dấu
-                    </p>
-
-                    {/* Search Bar */}
+                    </p>                    {/* Search Bar */}
                     <div className="mt-8 sm:mt-10 max-w-md mx-auto w-full">
-                        <SearchBar onSearch={setSearch} />
+                        <SearchBar onSearch={setSearch} allImages={allImages} />
                     </div>
                 </div>
 

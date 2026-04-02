@@ -13,6 +13,7 @@ export const ImageCarousel = ({ images, selected, onSelect, onPreview }: ImageCa
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
     const [canScrollRight, setCanScrollRight] = useState(true);
+    const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
 
     const checkScroll = () => {
         if (scrollContainerRef.current) {
@@ -33,9 +34,7 @@ export const ImageCarousel = ({ images, selected, onSelect, onPreview }: ImageCa
                 window.removeEventListener('resize', checkScroll);
             };
         }
-    }, [images]);
-
-    const scroll = (direction: 'left' | 'right') => {
+    }, [images]); const scroll = (direction: 'left' | 'right') => {
         if (scrollContainerRef.current) {
             const scrollAmount = 300;
             scrollContainerRef.current.scrollBy({
@@ -43,6 +42,10 @@ export const ImageCarousel = ({ images, selected, onSelect, onPreview }: ImageCa
                 behavior: 'smooth'
             });
         }
+    };
+
+    const handleImageLoad = (imageId: string) => {
+        setLoadedImages(prev => new Set(prev).add(imageId));
     };
 
     if (images.length === 0) {
@@ -78,92 +81,66 @@ export const ImageCarousel = ({ images, selected, onSelect, onPreview }: ImageCa
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                     </svg>
                 </button>
-            )}
-
-            {/* Carousel container */}
+            )}            {/* Carousel container */}
             <div
                 ref={scrollContainerRef}
                 className="flex gap-3 sm:gap-4 overflow-x-auto scrollbar-hide px-4"
                 style={{ scrollBehavior: 'smooth' }}
-            >                {images.map(image => {
-                let longPressTimerRef: ReturnType<typeof setTimeout> | null = null;
-
-                const handleMouseDown = () => {
-                    longPressTimerRef = setTimeout(() => {
-                        onPreview(image);
-                    }, 2000);
-                };
-
-                const handleMouseUp = () => {
-                    if (longPressTimerRef) {
-                        clearTimeout(longPressTimerRef);
-                        longPressTimerRef = null;
-                    }
-                };
-
-                const handleTouchStart = () => {
-                    longPressTimerRef = setTimeout(() => {
-                        onPreview(image);
-                    }, 2000);
-                };
-
-                const handleTouchEnd = () => {
-                    if (longPressTimerRef) {
-                        clearTimeout(longPressTimerRef);
-                        longPressTimerRef = null;
-                    }
-                };
-
-                return (
-                    <div
+            >
+                {images.map(image => {
+                    return (<div
                         key={image.id}
-                        className={`flex-shrink-0 w-32 h-32 sm:w-40 sm:h-40 cursor-pointer group relative rounded-xl overflow-hidden transition-all duration-300 ${selected.has(image.id)
+                        className={`flex-shrink-0 w-32 h-32 sm:w-40 sm:h-40 group relative rounded-xl overflow-hidden transition-all duration-300 ${selected.has(image.id)
                             ? 'ring-4 sm:ring-5 ring-orange-500 shadow-lg'
                             : 'hover:shadow-lg'
                             }`}
-                        onClick={() => onSelect(image.id)}
-                        onMouseDown={handleMouseDown}
-                        onMouseUp={handleMouseUp}
-                        onMouseLeave={handleMouseUp}
-                        onTouchStart={handleTouchStart}
-                        onTouchEnd={handleTouchEnd}
-                    >
-                        {/* Image container */}
-                        <div className="w-full h-full relative rounded-xl overflow-hidden bg-gray-200">
+                    >                            {/* Image container */}
+                        <div
+                            className={`w-full h-full relative rounded-xl overflow-hidden cursor-pointer flex items-center justify-center transition-colors duration-300 ${loadedImages.has(image.id) ? 'bg-transparent' : 'bg-white'}`}
+                            onClick={() => onPreview(image)}
+                        >
                             <img
                                 src={getImageUrl(image.id)}
                                 alt={image.name}
-                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                                className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-300"
                                 loading="lazy"
+                                onLoad={() => handleImageLoad(image.id)}
                             />
 
                             {/* Overlay on hover */}
                             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-300" />
 
-                            {/* Checkbox - always visible when selected, on hover otherwise */}
-                            <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${selected.has(image.id) ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                                }`}>
+                            {/* Checkbox button - top right corner */}
+                            <button
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onSelect(image.id);
+                                }}
+                                className="absolute top-2 sm:top-3 right-2 sm:right-3 z-20 transition-all"
+                                aria-label={selected.has(image.id) ? 'Unselect image' : 'Select image'}
+                            >
                                 <div
-                                    className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full border-3 transition-all flex items-center justify-center ${selected.has(image.id)
+                                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 transition-all flex items-center justify-center ${selected.has(image.id)
                                         ? 'bg-orange-500 border-orange-600 shadow-lg'
-                                        : 'bg-white/90 border-gray-300'
+                                        : 'bg-white/80 border-gray-300 hover:bg-white'
                                         }`}
                                 >
                                     {selected.has(image.id) && (
-                                        <svg className="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="currentColor" viewBox="0 0 20 20">
+                                        <svg className="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
                                             <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                                         </svg>
                                     )}
                                 </div>
-                            </div>
+                            </button>
 
                             {/* Image name tooltip */}
                             <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-2 sm:p-3 text-white text-xs sm:text-sm font-medium truncate opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                                 {image.name}
-                            </div>                        </div>
+                            </div>
+                        </div>
                     </div>
-                );
-            })}
+                    );
+                })}
             </div>
 
             <style>{`
